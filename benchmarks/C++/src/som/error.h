@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <exception>
 #include <string>
 
 class Error : virtual public std::exception {
@@ -13,6 +14,6 @@ class Error : virtual public std::exception {
   explicit Error(const char* what) : _what(std::string(what)) {}
 
   [[nodiscard]] const char* what() const noexcept override {
-    return (_what.c_str());
+    return _what.c_str();
   }
 };

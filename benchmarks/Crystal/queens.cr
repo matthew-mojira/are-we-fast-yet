@@ -24,13 +24,17 @@ require "./benchmark"
 
 class Queens < Benchmark
   def initialize
-    @free_maxs  = nil
-    @free_rows  = nil
-    @free_mins  = nil
+    @free_maxs = nil
+    @free_rows = nil
+    @free_mins = nil
     @queen_rows = nil
+    @count = 0
+    @checksum = 0
   end
 
   def benchmark
+    @count = 0
+    @checksum = 0
     result = true
     10.times {
       result = result && queens
@@ -39,20 +43,23 @@ class Queens < Benchmark
   end
 
   def verify_result(result)
+    result && @count == 1130 && @checksum == 20884
+  end
+
+  private def queens
+    @free_rows = Array(Bool).new(8, true)
+    @free_maxs = Array(Bool).new(16, true)
+    @free_mins = Array(Bool).new(16, true)
+    @queen_rows = Array(Int32).new(8, -1)
+
+    result = place_queen(0)
+    @checksum = ((((@checksum * 31) + @queen_rows.not_nil![0]) * 31) + @queen_rows.not_nil![7]) & 65535
     result
   end
 
-  def queens
-    @free_rows  = Array(Bool).new( 8, true)
-    @free_maxs  = Array(Bool).new(16, true)
-    @free_mins  = Array(Bool).new(16, true)
-    @queen_rows = Array(Int32).new( 8, -1)
-
-    return place_queen(0)
-  end
-
-  def place_queen(c)
-    8.times { | r |
+  private def place_queen(c)
+    @count += 1
+    8.times { |r|
       if get_row_column(r, c)
         @queen_rows.not_nil![r] = c
         set_row_column(r, c, false)
@@ -71,13 +78,13 @@ class Queens < Benchmark
     false
   end
 
-  def get_row_column(r, c)
+  private def get_row_column(r, c)
     return @free_rows.not_nil![r] && @free_maxs.not_nil![c + r] && @free_mins.not_nil![c - r + 7]
   end
 
-  def set_row_column(r, c, v)
-    @free_rows.not_nil![r        ] = v
-    @free_maxs.not_nil![c + r    ] = v
+  private def set_row_column(r, c, v)
+    @free_rows.not_nil![r] = v
+    @free_maxs.not_nil![c + r] = v
     @free_mins.not_nil![c - r + 7] = v
   end
 end

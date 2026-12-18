@@ -23,6 +23,7 @@
 local Random = require'som'.Random
 
 local Ball = {_CLASS = 'Ball'} do
+local Ball_mt = {__index = Ball}
 
 local abs = math.abs
 
@@ -33,7 +34,7 @@ function Ball.new (random)
         x_vel = (random:next() % 300) - 150,
         y_vel = (random:next() % 300) - 150,
     }
-    return setmetatable(obj, {__index = Ball})
+    return setmetatable(obj, Ball_mt)
 end
 
 function Ball:bounce ()
@@ -43,7 +44,7 @@ function Ball:bounce ()
     self.y = self.y + self.y_vel
     if self.x > x_limit then
         self.x = x_limit
-        self.x_vel = 0 - abs(self.x_vel)
+        self.x_vel = -abs(self.x_vel)
         bounced = true
     end
     if self.x < 0 then
@@ -53,7 +54,7 @@ function Ball:bounce ()
     end
     if self.y > y_limit then
         self.y = y_limit
-        self.y_vel = 0 - abs(self.y_vel)
+        self.y_vel = -abs(self.y_vel)
         bounced = true
     end
     if self.y < 0 then

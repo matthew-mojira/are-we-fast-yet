@@ -1,8 +1,12 @@
 #pragma once
 
 #include <chrono>
-#include <cstdio>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <string>
 
+#include "benchmark.h"
 #include "bounce.h"
 #include "cd.h"
 #include "deltablue.h"
@@ -103,12 +107,12 @@ class Run {
   }
 
   void measure(Benchmark* const bench) {
-    auto start_time = std::chrono::high_resolution_clock::now();
+    auto const start_time = std::chrono::high_resolution_clock::now();
     if (!bench->inner_benchmark_loop(inner_iterations)) {
       std::cout << "Benchmark failed with incorrect result\n";
       exit(1);
     }
-    auto end_time = std::chrono::high_resolution_clock::now();
+    auto const end_time = std::chrono::high_resolution_clock::now();
     const int64_t run_time =
         std::chrono::duration_cast<std::chrono::microseconds>(end_time -
                                                               start_time)

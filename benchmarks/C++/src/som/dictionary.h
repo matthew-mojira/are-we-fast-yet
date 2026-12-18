@@ -1,6 +1,7 @@
 #pragma once
 
-#include <memory>
+#include <cstdint>
+
 #include "vector.h"
 
 template <typename K, typename V>
@@ -115,9 +116,9 @@ class Dictionary {
 
   void removeAll() {
     for (uint32_t i = 0; i < _capacity; i += 1) {
-      Entry* current = _buckets[i];
+      Entry const* current = _buckets[i];
       while (current != nullptr) {
-        Entry* toBeDeleted = current;
+        Entry const* toBeDeleted = current;
         current = current->_next;
         delete toBeDeleted;
       }
@@ -130,7 +131,9 @@ class Dictionary {
   [[nodiscard]] Vector<const K*>* getKeys() {
     auto* keys = new Vector<const K*>();
     for (uint32_t i = 0; i < _capacity; i += 1) {
-      Entry* current = _buckets[i];
+      // TIDY: seems to be a false positive
+      // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.Assign)
+      Entry const* current = _buckets[i];
       while (current != nullptr) {
         keys->append(current->_key);
         current = current->_next;
@@ -154,7 +157,7 @@ class Dictionary {
 
   void destroyValues() {
     for (uint32_t i = 0; i < _capacity; i += 1) {
-      Entry* current = _buckets[i];
+      Entry const* current = _buckets[i];
       while (current != nullptr) {
         delete current->_value;
         current = current->_next;

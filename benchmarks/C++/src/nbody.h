@@ -1,17 +1,21 @@
 #pragma once
 
 #include <any>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
 
 #include "benchmark.h"
 #include "som/error.h"
 
 using std::cout;
 
-class Body {
+class Body final {
  private:
   constexpr static double PI = 3.141592653589793;
   constexpr static double SOLAR_MASS = 4 * PI * PI;
-  constexpr static double DAYS_PER_YER = 365.24;
+  constexpr static double DAYS_PER_YEAR = 365.24;
 
   double _x;
   double _y;
@@ -21,7 +25,24 @@ class Body {
   double _vz;
   double _mass;
 
+  Body(double x,
+       double y,
+       double z,
+       double vx,
+       double vy,
+       double vz,
+       double mass)
+      : _x(x),
+        _y(y),
+        _z(z),
+        _vx(vx * DAYS_PER_YEAR),
+        _vy(vy * DAYS_PER_YEAR),
+        _vz(vz * DAYS_PER_YEAR),
+        _mass(mass * SOLAR_MASS) {}
+
  public:
+  Body(const Body& other) noexcept = default;
+
   [[nodiscard]] double getX() const { return _x; }
   [[nodiscard]] double getY() const { return _y; }
   [[nodiscard]] double getZ() const { return _z; }
@@ -41,27 +62,10 @@ class Body {
   void setVZ(double vz) { _vz = vz; }
 
   void offsetMomentum(double px, double py, double pz) {
-    _vx = 0.0 - (px / SOLAR_MASS);
-    _vy = 0.0 - (py / SOLAR_MASS);
-    _vz = 0.0 - (pz / SOLAR_MASS);
+    _vx = -(px / SOLAR_MASS);
+    _vy = -(py / SOLAR_MASS);
+    _vz = -(pz / SOLAR_MASS);
   }
-
-  Body(Body& other) noexcept = default;
-
-  Body(double x,
-       double y,
-       double z,
-       double vx,
-       double vy,
-       double vz,
-       double mass)
-      : _x(x),
-        _y(y),
-        _z(z),
-        _vx(vx * DAYS_PER_YER),
-        _vy(vy * DAYS_PER_YER),
-        _vz(vz * DAYS_PER_YER),
-        _mass(mass * SOLAR_MASS) {}
 
   static Body jupiter() {
     return {4.84143144246472090e+00,  -1.16032004402742839e+00,
@@ -91,17 +95,16 @@ class Body {
   static Body sun() { return {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0}; }
 };
 
-class NBodySystem {
+class NBodySystem final {
  private:
-  int32_t _bodiesSize{5};
-  std::array<Body, 5> _bodies;
+  static constexpr int32_t _bodiesSize = 5;
+  std::array<Body, _bodiesSize> _bodies;
 
- public:
-  NBodySystem() : _bodies(createBodies()) {}
-
-  [[nodiscard]] std::array<Body, 5> createBodies() const {
-    std::array<Body, 5> bodies = {Body::sun(), Body::jupiter(), Body::saturn(),
-                                  Body::uranus(), Body::neptune()};
+  [[nodiscard]] std::array<Body, _bodiesSize> createBodies() const {
+    std::array<Body, _bodiesSize> bodies = {
+        Body::sun(),    Body::jupiter(), Body::saturn(),
+        Body::uranus(), Body::neptune(),
+    };
 
     double px = 0.0;
     double py = 0.0;
@@ -117,6 +120,10 @@ class NBodySystem {
 
     return bodies;
   }
+
+ public:
+  NBodySystem() : _bodies(createBodies()) {}
+
   void advance(double dt) {
     for (int32_t i = 0; i < _bodiesSize; i += 1) {
       Body& iBody = _bodies.at(i);
@@ -127,7 +134,7 @@ class NBodySystem {
         const double dy = iBody.getY() - jBody.getY();
         const double dz = iBody.getZ() - jBody.getZ();
 
-        const double dSquared = dx * dx + dy * dy + dz * dz;
+        const double dSquared = (dx * dx) + (dy * dy) + (dz * dz);
         const double distance = sqrt(dSquared);
         const double mag = dt / (dSquared * distance);
 
@@ -142,9 +149,9 @@ class NBodySystem {
     }
 
     for (int32_t i = 0; i < _bodiesSize; i += 1) {
-      _bodies.at(i).setX(_bodies.at(i).getX() + dt * _bodies.at(i).getVX());
-      _bodies.at(i).setY(_bodies.at(i).getY() + dt * _bodies.at(i).getVY());
-      _bodies.at(i).setZ(_bodies.at(i).getZ() + dt * _bodies.at(i).getVZ());
+      _bodies.at(i).setX(_bodies.at(i).getX() + (dt * _bodies.at(i).getVX()));
+      _bodies.at(i).setY(_bodies.at(i).getY() + (dt * _bodies.at(i).getVY()));
+      _bodies.at(i).setZ(_bodies.at(i).getZ() + (dt * _bodies.at(i).getVZ()));
     }
   }
 
@@ -154,8 +161,8 @@ class NBodySystem {
     for (int32_t i = 0; i < _bodiesSize; i += 1) {
       const Body& iBody = _bodies.at(i);
       e += 0.5 * iBody.getMass() *
-           (iBody.getVX() * iBody.getVX() + iBody.getVY() * iBody.getVY() +
-            iBody.getVZ() * iBody.getVZ());
+           ((iBody.getVX() * iBody.getVX()) + (iBody.getVY() * iBody.getVY()) +
+            (iBody.getVZ() * iBody.getVZ()));
 
       for (int32_t j = i + 1; j < _bodiesSize; j += 1) {
         const Body& jBody = _bodies.at(j);
@@ -163,7 +170,7 @@ class NBodySystem {
         const double dy = iBody.getY() - jBody.getY();
         const double dz = iBody.getZ() - jBody.getZ();
 
-        const double distance = sqrt(dx * dx + dy * dy + dz * dz);
+        const double distance = sqrt((dx * dx) + (dy * dy) + (dz * dz));
         e -= (iBody.getMass() * jBody.getMass()) / distance;
       }
     }
@@ -171,14 +178,47 @@ class NBodySystem {
   }
 };
 
-class NBody : public Benchmark {
+class NBody final : public Benchmark {
  private:
   bool verify_result(double result, int32_t innerIterations) {
+    if (innerIterations == 1) {
+      return result == -0.16907495402506745;
+    }
+    if (innerIterations == 1000) {
+      return result == -0.169087605234606;
+    }
+    if (innerIterations == 2500) {
+      return result == -0.16904494640912998;
+    }
+    if (innerIterations == 6000) {
+      return result == -0.16906451438666262;
+    }
+    if (innerIterations == 15000) {
+      return result == -0.169057006678299;
+    }
+    if (innerIterations == 40000) {
+      return result == -0.16905240492390325;
+    }
+    if (innerIterations == 100000) {
+      return result == -0.16907985939165887;
+    }
     if (innerIterations == 250000) {
       return result == -0.1690859889909308;
     }
-    if (innerIterations == 1) {
-      return result == -0.16907495402506745;
+    if (innerIterations == 600000) {
+      return result == -0.16909732952327347;
+    }
+    if (innerIterations == 1500000) {
+      return result == -0.1690571525383204;
+    }
+    if (innerIterations == 4000000) {
+      return result == -0.1690492626284344;
+    }
+    if (innerIterations == 10000000) {
+      return result == -0.1690778416543499;
+    }
+    if (innerIterations == 16000000) {
+      return result == -0.1690175726653723;
     }
 
     cout << "No verification result for " << innerIterations << " found\n";

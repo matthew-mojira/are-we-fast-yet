@@ -5,16 +5,16 @@ source "$SCRIPT_PATH/../script.inc"
 if [ -z "$OPT" ]; then
   OPT='-O3 -flto -march=native'
 fi
-NAME_OPT="${OPT//[[:blank:]]/}"
+NAME_OPT="${OPT//[[:blank:]=]/}"
 NAME_OPT="${NAME_OPT//flto/lto}"
 
 # start by trying to find a suitable clang
-CMD_VERSION='-mp-17'
+CMD_VERSION='-mp-23'
 
 if ! [ -x "$(command -v clang++$CMD_VERSION)" ]; then
-  CMD_VERSION='-17'
+  CMD_VERSION='-23'
   if ! [ -x "$(command -v clang++$CMD_VERSION)" ]; then
-    CMD_VERSION='-15'
+    CMD_VERSION='-22'
   fi
 fi
 
@@ -24,6 +24,10 @@ if [ -z "$CXX" ]; then
 
   # trying to avoid bugs, CXX should be used at this point
   unset CMD
+else
+  CXX_NAME="${CXX##*/}"
+  CMD_VERSION="-${CXX_NAME#*-}"
+  echo "Using CXX=$CXX, CMD_VERSION=$CMD_VERSION"
 fi
 
 if [[ $CXX == *"clang"* ]]; then
@@ -69,7 +73,7 @@ then
     INFO Run Lint
     ./build.sh lint
     LNT_EXIT=$?
-    exit $((FMT_EXIT + LNT_EXIT))
+    exit $((FMT_EXIT != 0 || LNT_EXIT != 0))
 fi
 
 if [ "$1" = "format" ]
@@ -90,7 +94,8 @@ if [ "$1" = "lint" ]
 then
   CMD=clang-tidy$CMD_VERSION
   type -P "$CMD" || CMD=clang-tidy
-  exec $CMD --config-file=.clang-tidy -header-filter=.* src/*.cpp
+  exec $CMD --config-file=.clang-tidy --warnings-as-errors='*' \
+    $(find src -name '*.cpp' -o -name '*.h' | sort) -- -x c++-header $COMP_OPT
 fi
 
 if [ "$1" = "leak-san" ]
